@@ -1,0 +1,117 @@
+# 칸·바구니 자세(팔 관절 6개, 도)와 잡기 방식별 그리퍼 벌림 값. scripts/record_poses.py가 쓴다.
+# 관측한 각도가 아니라 보낸 명령을 저장한다. 같은 명령을 다시 보내면 팔이 같은 만큼 처져서 같은 자리에 간다.
+poses:
+  home:
+    shoulder_pan.pos: -0.77
+    shoulder_lift.pos: -40.02
+    elbow_flex.pos: -80.87
+    wrist_flex.pos: 49.09
+    wrist_yaw.pos: 3.27
+    wrist_roll.pos: -7.14
+  S1_grasp:
+    shoulder_pan.pos: -1.1
+    shoulder_lift.pos: -110.0
+    elbow_flex.pos: -105.98
+    wrist_flex.pos: 58.91
+    wrist_yaw.pos: -6.89
+    wrist_roll.pos: -9.27
+  S1_above:
+    shoulder_pan.pos: 0.98
+    shoulder_lift.pos: -99.26
+    elbow_flex.pos: -121.03
+    wrist_flex.pos: 68.53
+    wrist_yaw.pos: 0.0
+    wrist_roll.pos: -5.74
+  basket_yellow_above:
+    shoulder_pan.pos: 18.95
+    shoulder_lift.pos: -110.78
+    elbow_flex.pos: -130.1
+    wrist_flex.pos: 60.64
+    wrist_yaw.pos: -18.54
+    wrist_roll.pos: -18.13
+  S2_grasp:
+    shoulder_pan.pos: -3.52
+    shoulder_lift.pos: -124.56
+    elbow_flex.pos: -138.44
+    wrist_flex.pos: 63.53
+    wrist_yaw.pos: -6.7
+    wrist_roll.pos: -8.37
+  S2_above:
+    shoulder_pan.pos: -1.76
+    shoulder_lift.pos: -113.12
+    elbow_flex.pos: -149.77
+    wrist_flex.pos: 71.04
+    wrist_yaw.pos: -7.48
+    wrist_roll.pos: -8.53
+  S3_grasp:
+    shoulder_pan.pos: -1.43
+    shoulder_lift.pos: -126.55
+    elbow_flex.pos: -147.96
+    wrist_flex.pos: 38.89
+    wrist_yaw.pos: 0.29
+    wrist_roll.pos: -4.27
+  S3_above:
+    shoulder_pan.pos: -0.88
+    shoulder_lift.pos: -116.93
+    elbow_flex.pos: -141.07
+    wrist_flex.pos: 14.53
+    wrist_yaw.pos: 0.1
+    wrist_roll.pos: -4.18
+  basket_gray_above:
+    shoulder_pan.pos: -31.39
+    shoulder_lift.pos: -106.54
+    elbow_flex.pos: -107.62
+    wrist_flex.pos: 27.24
+    wrist_yaw.pos: -16.6
+    wrist_roll.pos: -3.86
+  basket_yellow_S1_above:
+    shoulder_pan.pos: 21.79
+    shoulder_lift.pos: -107.75
+    elbow_flex.pos: -133.54
+    wrist_flex.pos: 56.5
+    wrist_yaw.pos: -7.38
+    wrist_roll.pos: -6.15
+  basket_gray_S1_above:
+    shoulder_pan.pos: -30.62
+    shoulder_lift.pos: -101.26
+    elbow_flex.pos: -128.47
+    wrist_flex.pos: 60.16
+    wrist_yaw.pos: -7.48
+    wrist_roll.pos: -6.15
+  basket_yellow_S2_above:
+    shoulder_pan.pos: 24.07
+    shoulder_lift.pos: -115.89
+    elbow_flex.pos: -140.34
+    wrist_flex.pos: 47.17
+    wrist_yaw.pos: 0.19
+    wrist_roll.pos: -4.1
+  basket_gray_S2_above:
+    shoulder_pan.pos: -25.11
+    shoulder_lift.pos: -114.51
+    elbow_flex.pos: -138.8
+    wrist_flex.pos: 45.34
+    wrist_yaw.pos: 0.19
+    wrist_roll.pos: -4.18
+  basket_yellow_S3_above:
+    shoulder_pan.pos: 19.06
+    shoulder_lift.pos: -120.66
+    elbow_flex.pos: -141.25
+    wrist_flex.pos: 14.63
+    wrist_yaw.pos: 0.1
+    wrist_roll.pos: -4.18
+  basket_gray_S3_above:
+    shoulder_pan.pos: -21.26
+    shoulder_lift.pos: -121.35
+    elbow_flex.pos: -141.25
+    wrist_flex.pos: 17.52
+    wrist_yaw.pos: -0.1
+    wrist_roll.pos: -4.1
+  carry:
+    shoulder_pan.pos: -0.77
+    shoulder_lift.pos: -109.05
+    elbow_flex.pos: -141.7
+    wrist_flex.pos: 54.77
+    wrist_yaw.pos: -0.1
+    wrist_roll.pos: -1.97
+grasps:
+  grasp_medium: -217.65
