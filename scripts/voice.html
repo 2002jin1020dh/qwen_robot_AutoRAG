@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>큐웬 돌봄 로봇</title>
+<style>
+  :root {
+    --ink: #0f172a; --sub: #64748b; --line: #e2e8f0; --bg: #f1f5f9; --card: #ffffff;
+    --blue: #2563eb; --green: #16a34a; --red: #dc2626; --amber: #d97706; --violet: #7c3aed;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Pretendard", "NanumSquare", "Noto Sans KR", sans-serif; background: var(--bg); color: var(--ink); }
+  button, a.btn { font: inherit; border: 0; border-radius: 12px; cursor: pointer; text-decoration: none; }
+  button:disabled { opacity: .35; cursor: default; }
+
+  /* 위: 이름, 음성 상태, 버튼 */
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .brand { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .brand small { display: block; font-size: 13px; font-weight: 500; color: var(--sub); letter-spacing: 0; }
+  #pill { display: flex; align-items: center; gap: 12px; margin-left: 12px; padding: 10px 18px; border-radius: 999px; background: #f1f5f9;
+          font-weight: 700; min-width: 280px; }
+  #pill .dot { width: 12px; height: 12px; border-radius: 50%; background: #94a3b8; flex: none; }
+  #pill.on .dot { background: var(--green); box-shadow: 0 0 0 4px #bbf7d0; }
+  #pill.speaking .dot { background: var(--violet); box-shadow: 0 0 0 4px #ddd6fe; }
+  #pill.wait .dot { background: var(--amber); }
+  #pill.error { background: #fee2e2; color: #991b1b; }
+  #meter { flex: 1; height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden; min-width: 80px; }
+  #meter div { height: 100%; width: 0; background: var(--green); transition: width .08s linear; }
+  .spacer { flex: 1; }
+  .btn-main { padding: 13px 22px; font-size: 17px; font-weight: 800; color: white; background: var(--green); }
+  .btn-main.off { background: #475569; }
+  #stop { padding: 13px 26px; font-size: 17px; font-weight: 800; color: white; background: var(--red); }
+  a.btn { padding: 13px 16px; font-size: 14px; font-weight: 700; color: var(--sub); background: #f1f5f9; }
+
+  /* 가운데: 카메라 | 지금 하는 일, 계획과 근거 */
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(420px, 1fr); gap: 18px; padding: 18px 24px; align-items: start; padding-bottom: 150px; }  /* 아래 대화 칸이 가리지 않게 */
+  .card { background: var(--card); border-radius: 18px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(15,23,42,.06); min-height: 0; }
+  .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 800; color: var(--sub); letter-spacing: .02em; display: flex; align-items: center; gap: 8px; }
+  .card h2 .tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: #3730a3; }
+  #camcard { display: flex; flex-direction: column; }
+  #camwrap { position: relative; flex: none; width: 100%; border-radius: 12px; overflow: hidden; background: #0f172a; aspect-ratio: 16 / 9; }
+  #cam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #camnote { margin: 10px 2px 0; color: var(--sub); font-size: 14px; }
+  #slotlist { display: flex; gap: 10px; margin-top: 12px; }
+  .slot { flex: 1; border-radius: 12px; padding: 10px 12px; background: #f8fafc; border: 2px solid var(--line); }
+  .slot b { display: block; font-size: 13px; color: var(--sub); }
+  .slot span { font-size: 17px; font-weight: 800; }
+  .slot.full { border-color: #bbf7d0; background: #f0fdf4; }
+  .slot.unknown { border-color: #fecaca; background: #fef2f2; }
+  .slot.unknown span { color: var(--red); }
+
+  #right { display: grid; gap: 18px; }
+  #command { font-size: 15px; color: var(--sub); margin: -4px 0 10px; min-height: 20px; }
+  #command b { color: var(--ink); }
+  ol#stages { list-style: none; margin: 0; padding: 0; }
+  #stages li { display: grid; grid-template-columns: 28px 120px 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 16px; }
+  #stages li:last-child { border-bottom: 0; }
+  #stages .mark { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: #e2e8f0; color: #94a3b8; }
+  #stages .name { font-weight: 800; color: #94a3b8; }
+  #stages .what { color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stages .t { font-size: 13px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+  #stages li.done .mark { background: var(--green); color: white; }
+  #stages li.done .name { color: var(--ink); }
+  #stages li.done .what { color: var(--ink); }
+  #stages li.now .mark { background: var(--blue); color: white; animation: pulse 1.2s infinite; }
+  #stages li.now .name { color: var(--blue); }
+  #stages li.fail .mark { background: var(--red); color: white; }
+  #stages li.fail .name, #stages li.fail .what { color: var(--red); }
+  #stages li.skip { opacity: .45; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px #bfdbfe; } }
+
+  #plancard { min-height: 220px; }
+  #say { font-size: 19px; font-weight: 700; line-height: 1.5; padding: 12px 16px; border-radius: 12px; background: #f8fafc; border-left: 4px solid var(--blue); margin-bottom: 14px; }
+  .move { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .move .route { font-size: 18px; font-weight: 800; }
+  .move .route .arrow { color: var(--sub); margin: 0 8px; }
+  .move .why { margin: 6px 0 8px; color: var(--ink); line-height: 1.5; }
+  .chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #eef2ff; color: #3730a3; margin: 2px 4px 2px 0; font-family: ui-monospace, monospace; }
+  .rule { font-size: 14px; color: var(--sub); margin-top: 10px; line-height: 1.6; }
+  .rule b { color: var(--ink); }
+  .bad { color: var(--red); font-weight: 700; margin: 6px 0; }
+  .empty { color: #94a3b8; font-size: 15px; line-height: 1.6; }
+
+  /* 아래: 대화 */
+  footer { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 12px 24px 16px; }
+  #talk { display: flex; flex-direction: column; gap: 6px; }
+  .line { display: grid; grid-template-columns: 56px 1fr; align-items: baseline; gap: 12px; font-size: 20px; line-height: 1.45; opacity: .45; }
+  .line:last-child, .line:nth-last-child(2) { opacity: 1; }
+  .line .who { font-size: 13px; font-weight: 800; color: var(--sub); text-align: right; }
+  .line.user .who { color: var(--blue); }
+  .line.robot .text { font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">큐웬 돌봄 로봇<small>말 한마디로, 집안 규칙대로 약을 챙겨 드립니다</small></div>
+  <div id="pill"><span class="dot"></span><span id="voice">음성 꺼짐</span><div id="meter"><div></div></div></div>
+  <div class="spacer"></div>
+  <button id="toggle" class="btn-main">음성 시작</button>
+  <button id="stop">■ 정지</button>
+  <a class="btn" href="/">자세·보정</a>
+</header>
+
+<main>
+  <section class="card" id="camcard">
+    <h2>손목 카메라 <span class="tag" id="idtag"></span></h2>
+    <div id="camwrap"><img id="cam" alt="손목 카메라"><canvas id="overlay"></canvas></div>
+    <div id="slotlist"></div>
+    <p id="camnote"></p>
+  </section>
+  <div id="right">
+    <section class="card">
+      <h2>지금 하는 일 <span class="tag" id="robotstate"></span></h2>
+      <div id="command"></div>
+      <ol id="stages"></ol>
+    </section>
+    <section class="card" id="plancard">
+      <h2>계획과 근거 <span class="tag">Qwen · 집안 규칙 문서</span></h2>
+      <div id="plan"><p class="empty">명령을 받으면 Qwen이 세운 계획과, 그 계획이 따른 집안 규칙이 여기에 나옵니다.</p></div>
+    </section>
+  </div>
+</main>
+
+<footer><div id="talk"></div></footer>
+
+<!-- 버전을 고정하고 해시를 건다. 이 페이지는 로봇을 움직이는 토큰을 들고 있어서 CDN 파일이 바뀌면 실행하지 않는다 -->
+<script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.24.9/AgoraRTC_N-production.js"
+        integrity="sha384-Qs9FiOQ2W7uHpqsCgOvkWGtIkVwMN4FCnMcOE0Wp0RdGw1kk0BON1p6phuDG4ImM" crossorigin="anonymous"></script>
+<script>
+const TOKEN = "__TOKEN__";
+const $ = (s) => document.querySelector(s);
+const SLOTS = ["S1", "S2", "S3"];
+const SLOT_NAME = { S1: "첫째 칸", S2: "둘째 칸", S3: "셋째 칸" };
+const UNKNOWN = "모르는 물체";
+let client = null, mic = null, agentAudio = null, st = null, shownSlots = null;
+
+// 글자는 모두 textContent로 넣는다. 음성 인식 결과와 Qwen 답은 밖에서 온 글이다
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+async function post(url) {
+  const r = await fetch(url, { method: "POST", headers: { "X-Token": TOKEN } });
+  if (r.status === 403) { location.reload(); throw new Error("다시 불러옵니다"); }  // 프로그램을 다시 켜면 토큰이 바뀐다
+  return [r.status, await r.json().catch(() => ({}))];
+}
+
+// ── 음성 ─────────────────────────────────────────
+function pill(text, cls = "") { $("#voice").textContent = text; $("#pill").className = cls; }
+
+async function start() {
+  $("#toggle").disabled = true;
+  pill("켜는 중... 공개 주소와 Agora 에이전트", "wait");
+  try {
+    const [status, d] = await post("/voice/start");
+    if (status !== 200) throw new Error(d.error || `시작 실패 (${status})`);
+    AgoraRTC.setLogLevel(3);
+    client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+    client.on("user-published", async (user, type) => {  // 에이전트 목소리
+      await client.subscribe(user, type);
+      if (type === "audio") { agentAudio = user.audioTrack; agentAudio.play(); }
+    });
+    await client.join(d.app_id, d.channel, d.token, d.uid);
+    mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true });
+    await client.publish([mic]);
+    pill("듣는 중", "on");
+  } catch (e) {
+    await end(false);
+    pill(`오류: ${e.message}`, "error");
+  } finally {
+    $("#toggle").disabled = false;
+  }
+}
+
+async function end(reset = true) {
+  try { mic && mic.close(); if (client) await client.leave(); } catch (e) {}
+  mic = client = agentAudio = null;
+  await post("/voice/stop").catch(() => {});
+  if (reset) pill("음성 꺼짐");
+}
+
+$("#toggle").onclick = () => (client ? end() : start());
+$("#stop").onclick = () => post("/stop");
+document.addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); post("/stop"); } });
+
+setInterval(() => {  // 마이크 크기와 로봇이 말하는 중인지
+  const level = mic ? mic.getVolumeLevel() : 0, speaking = agentAudio && agentAudio.getVolumeLevel() > 0.05;
+  $("#meter div").style.width = `${Math.min(100, level * 160)}%`;
+  if (client && !$("#pill").className.includes("wait")) pill(speaking ? "로봇이 말하는 중" : "듣는 중", speaking ? "speaking" : "on");
+  $("#toggle").textContent = client ? "음성 끝" : "음성 시작";
+  $("#toggle").className = client ? "btn-main off" : "btn-main";
+}, 100);
+
+// ── 카메라와 칸 ───────────────────────────────────
+function nextFrame() {
+  const img = new Image();
+  img.onload = () => { $("#cam").src = img.src; setTimeout(nextFrame, 80); };
+  img.onerror = () => setTimeout(nextFrame, 500);
+  img.src = `/frame.jpg?clean=1&t=${Date.now()}`;
+}
+nextFrame();
+
+function slotLabel(v) { return v == null ? "빈 칸" : v === UNKNOWN ? "모르는 약통" : (st.objects[v] || v); }
+
+function drawCamera(slots) {
+  const c = $("#overlay"), w = c.clientWidth, h = c.clientHeight;
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  if (!st || !st.rois || !st.at_home) return;
+  const s = w / st.frame[0];  // 사진은 16:9로 꽉 찬다
+  for (const k of SLOTS) {
+    const [x, y, rw, rh] = st.rois[k], v = slots ? slots[k] : undefined;
+    const color = v === undefined ? "#94a3b8" : v == null ? "#94a3b8" : v === UNKNOWN ? "#dc2626" : "#16a34a";
+    g.lineWidth = 3; g.strokeStyle = color; g.strokeRect(x * s, y * s, rw * s, rh * s);
+    const label = `${k} ${v === undefined ? "" : slotLabel(v)}`;
+    g.font = "bold 15px sans-serif";
+    const tw = g.measureText(label).width + 12;
+    g.fillStyle = color; g.fillRect(x * s + rw * s + 6, y * s, tw, 24);
+    g.fillStyle = "white"; g.fillText(label, x * s + rw * s + 12, y * s + 17);
+  }
+}
+
+function renderSlots(slots) {
+  const box = $("#slotlist");
+  box.replaceChildren(...SLOTS.map((k) => {
+    const v = slots ? slots[k] : undefined, d = el("div", `slot ${v === UNKNOWN ? "unknown" : v ? "full" : ""}`);
+    d.append(el("b", null, `${k} · ${SLOT_NAME[k]}`), el("span", null, v === undefined ? "—" : slotLabel(v)));
+    return d;
+  }));
+  $("#camnote").textContent = !st.at_home ? "팔이 관찰 자세가 아니라 칸 표시를 숨겼습니다. 칸 확인은 관찰 자세에서 찍은 사진으로 합니다."
+    : slots ? "칸 상태는 마지막으로 확인한 결과입니다 (빈 트레이 사진과 비교, 애매하면 Qwen-VL)." : "명령을 받으면 관찰 자세에서 칸을 확인합니다.";
+  $("#idtag").textContent = st.identity === "vl" ? "원래 약통 확인: Qwen-VL" : "칸 비교";
+}
+
+// ── 지금 하는 일 ──────────────────────────────────
+const sec = (r) => (r ? `${(r.t_ms / 1000).toFixed(1)}초` : "");
+
+function stagesOf(S, busy) {
+  const p = S.parse, plan = S.plan, ex = S.execute, people = st.rules;
+  if (p && p.intent === "stop") return [{ name: "정지", what: "말을 듣자마자 멈춤 (Qwen을 거치지 않음)", state: "done", r: p }];
+  const who = p && p.person ? `${people[p.person].name}님` : "누구?", when = p && p.time ? p.time : "언제?";
+  const list = [{ key: "parse", name: "말 알아듣기", what: p ? `${who} · ${when}` : "", r: p }];
+  if (S.clarify) { list[0].state = "fail"; list[0].what = `되묻기: ${S.clarify.message}`; return list; }
+  const sl = S.slots && S.slots.slots;
+  list.push({ key: "slots", name: "칸 확인", r: S.slots,
+              what: sl ? SLOTS.map((k) => `${k} ${slotLabel(sl[k])}`).join(" · ") : "" });
+  const hits = S.retrieval ? [...new Set(S.retrieval.hits.map((h) => h[0]))] : [];
+  list.push({ key: "retrieval", name: "규칙 찾기", r: S.retrieval, what: hits.length ? `${hits[0]} 외 ${hits.length - 1}개 문서` : "" });
+  list.push({ key: "plan", name: "Qwen 계획", r: plan, what: plan ? `${(plan.ms / 1000).toFixed(1)}초 · ${plan.tokens.toLocaleString()} 토큰${plan.attempt > 1 ? " · 다시 계획" : ""}` : "" });
+  const refused = !!S.refuse;
+  list.push({ key: "check", name: "규칙 검사", r: plan, state: plan ? (refused ? "fail" : "done") : undefined,
+              what: plan ? (refused ? `통과 못 함: ${plan.violations.length}건 → 실행 안 함` : "통과 (동작, ID, 집안 규칙)") : "" });
+  if (refused) return list;
+  const n = plan && plan.plan && plan.plan.steps ? plan.plan.steps.length : null;
+  list.push({ key: "execute", name: "옮기기", r: ex,
+              what: ex ? (ex.done.includes("stop") ? "멈춤" : n ? `${n}통 옮김` : "옮길 것 없음") : plan && busy ? (n ? `${n}통 옮기는 중...` : "") : "",
+              state: ex ? (ex.done.includes("stop") ? "fail" : "done") : undefined });
+  const v = S.verify;
+  list.push({ key: "verify", name: "성공 확인", r: v, state: v ? (v.failed.length ? "fail" : "done") : ex && !busy ? "skip" : undefined,
+              what: v ? (v.failed.length ? `못 꺼냄: ${v.failed.map((o) => st.objects[o] || o).join(", ")}` : "꺼낸 칸이 비었음") : ex && !busy ? (n ? "건너뜀" : "") : "" });
+  return list;
+}
+
+function renderStages() {
+  const S = st.live.steps || {}, busy = st.busy;
+  const input = S.input;
+  $("#command").replaceChildren(...(input ? [el("span", null, "받은 말 "), el("b", null, `“${input.text}”`)] : [el("span", null, "아직 받은 명령이 없습니다")]));
+  const list = input ? stagesOf(S, busy) : [];
+  let nowGiven = false;
+  $("#stages").replaceChildren(...list.map((s, i) => {
+    let state = s.state || (s.r ? "done" : "");
+    if (!state && busy && !nowGiven) { state = "now"; nowGiven = true; }
+    const li = el("li", state);
+    li.append(el("span", "mark", state === "done" ? "✓" : state === "fail" ? "!" : String(i + 1)), el("span", "name", s.name),
+              el("span", "what", s.what || (state === "now" ? "진행 중..." : "")), el("span", "t", sec(s.r)));
+    return li;
+  }));
+  $("#robotstate").textContent = st.state;
+}
+
+// ── 계획과 근거 ───────────────────────────────────
+function renderPlan() {
+  const S = st.live.steps || {}, rec = S.plan, box = $("#plan");
+  if (!rec) {
+    const msg = S.clarify ? S.clarify.message : null;
+    box.replaceChildren(el("p", "empty", msg ? `계획 전에 되물었습니다: ${msg}` : "명령을 받으면 Qwen이 세운 계획과, 그 계획이 따른 집안 규칙이 여기에 나옵니다."));
+    return;
+  }
+  const plan = rec.plan || {}, out = [];
+  if (plan.message) { const say = el("div", null, plan.message); say.id = "say"; out.push(say); }
+  for (const m of plan.steps || []) {
+    const d = el("div", "move"), route = el("div", "route");
+    route.append(el("span", null, st.objects[m.object] || m.object), el("span", "arrow", "→"),
+                 el("span", null, `${SLOT_NAME[m.from] || m.from}에서 ${st.baskets[m.to] || m.to}`));
+    d.append(route);
+    if (m.reason) d.append(el("div", "why", m.reason));
+    for (const s of m.sources || []) d.append(el("span", "chip", s));
+    out.push(d);
+  }
+  if (!(plan.steps || []).length) out.push(el("p", "empty", "옮길 약통이 없는 계획입니다. 위 안내만 들려줍니다."));
+  for (const v of rec.violations || []) out.push(el("div", "bad", `규칙 검사: ${v}`));
+  const p = S.parse, person = p && st.rules[p.person];
+  if (person && p.time) {  // 이 계획이 따라야 했던 집안 규칙 한 줄
+    const r = el("div", "rule"), meds = (person[p.time] || []).map((o) => st.objects[o] || o).join(", ") || "없음";
+    r.append(el("span", null, "집안 규칙 "), el("b", null, `${person.name}님 · ${p.time} → ${meds}`),
+             el("span", null, ` · ${st.baskets[person.basket] || person.basket}`), el("span", "chip", "rules/house_demo.md"));
+    out.push(r);
+  }
+  box.replaceChildren(...out);
+}
+
+// ── 대화 ─────────────────────────────────────────
+function renderTalk() {
+  const lines = st.talk.slice(-4);
+  $("#talk").replaceChildren(...(lines.length ? lines.map((m) => {
+    const d = el("div", `line ${m.who}`);
+    d.append(el("span", "who", m.who === "user" ? "사람" : "로봇"), el("span", "text", m.text));
+    return d;
+  }) : [el("p", "empty", "[음성 시작]을 누르고 “A인데 아침약 줘”처럼 이름과 시간대를 같이 말해 보세요. “멈춰”라고 하면 바로 멈춥니다.")]));
+}
+
+async function poll() {
+  try {
+    st = await (await fetch("/voice/state")).json();
+    const slots = st.live.steps && st.live.steps.slots ? st.live.steps.slots.slots : null;
+    const verify = st.live.steps && st.live.steps.verify ? st.live.steps.verify.slots : null;
+    shownSlots = verify || slots;
+    renderSlots(shownSlots);
+    drawCamera(shownSlots);
+    renderStages();
+    renderPlan();
+    renderTalk();
+    $("#toggle").disabled = st.mode !== "real" && !client;
+    if (st.mode !== "real" && !client) pill("AGORA_MODE=mock: 음성 꺼짐");
+  } catch (e) {
+    $("#robotstate").textContent = "화면 서버와 연결이 끊겼습니다";
+  }
+  setTimeout(poll, 700);
+}
+poll();
+window.addEventListener("resize", () => st && drawCamera(shownSlots));
+</script>
+</body>
+</html>
