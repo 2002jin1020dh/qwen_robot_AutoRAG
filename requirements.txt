@@ -1,0 +1,8 @@
+# LeRobot(reBot 지원)은 README 순서대로 따로 설치한다. opencv, numpy는 LeRobot과 함께 들어온다.
+fastapi
+uvicorn
+openai
+python-dotenv
+pyyaml
+jsonschema
+pytest
